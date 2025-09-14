@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Direct Work Connect</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .card { transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out; }
+        .card:hover { transform: translateY(-px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); }
+        .skill-icon { transition: transform 0.2s, background-color 0.2s; border: 2px solid transparent; }
+        .skill-icon.selected { background-color: #cceeff; border-color: #007bff; transform: scale(1.1); }
+        .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0, 0, 0, 0.5); align-items: center; justify-content: center; }
+        .modal-content { background-color: #fefefe; margin: auto; padding: 2rem; border: 1px solid #888; width: 90%; max-width: 500px; border-radius: 12px; text-align: center; }
+        .work-type-label { border: 2px solid #e5e7eb; padding: 1rem; border-radius: 0.75rem; cursor: pointer; transition: all 0.2s; }
+        .work-type-label:hover { border-color: #9ca3af; }
+        input[type="radio"]:checked+.work-type-label { border-color: #2563eb; background-color: #dbeafe; }
+        input[type="radio"] { display: none; }
+        .mic-btn.listening svg { color: #ef4444; }
+    </style>
+</head>
+
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+
+    <div id="app" class="w-full max-w-4xl mx-auto p-4">
+
+        <div id="role-selection" class="text-center">
+            <h1 class="text-3xl md:text-5xl font-bold text-gray-800 mb-4">आप कौन हैं?</h1>
+            <h2 class="text-xl md:text-2xl text-gray-600 mb-12">Who are you?</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div id="iam-worker" class="card bg-white p-8 rounded-2xl shadow-lg cursor-pointer flex flex-col items-center justify-center">
+                    <img src="https://placehold.co/150x150/3498db/ffffff?text=Worker&font=inter" alt="Worker Icon" class="w-32 h-32 mb-6 rounded-full">
+                    <h3 class="text-2xl font-bold text-gray-700">मैं एक कारीगर हूँ</h3>
+                    <p class="text-lg text-gray-500">(I am a Worker)</p>
+                </div>
+                <div id="iam-provider" class="card bg-white p-8 rounded-2xl shadow-lg cursor-pointer flex flex-col items-center justify-center">
+                    <img src="https://placehold.co/150x150/2ecc71/ffffff?text=Employer&font=inter" alt="Job Provider Icon" class="w-32 h-32 mb-6 rounded-full">
+                    <h3 class="text-2xl font-bold text-gray-700">मुझे काम करवाना है</h3>
+                    <p class="text-lg text-gray-500">(I need work done)</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="worker-choice" class="hidden text-center">
+            <button class="back-btn mb-6 text-blue-600 font-semibold">&larr; Go Back</button>
+            <h2 class="text-2xl md:text-4xl font-bold text-gray-800 mb-8">आप क्या करना चाहते हैं?</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div id="btn-go-to-register" class="card bg-white p-8 rounded-2xl shadow-lg cursor-pointer flex flex-col items-center justify-center">
+                    <span class="text-6xl mb-4">📝</span>
+                    <h3 class="text-2xl font-bold text-gray-700">नया खाता खोलें</h3>
+                    <p class="text-lg text-gray-500">(Register as New Worker)</p>
+                </div>
+                <div id="btn-go-to-job-board" class="card bg-white p-8 rounded-2xl shadow-lg cursor-pointer flex flex-col items-center justify-center">
+                     <span class="text-6xl mb-4">📢</span>
+                    <h3 class="text-2xl font-bold text-gray-700">उपलब्ध काम देखें</h3>
+                    <p class="text-lg text-gray-500">(See Available Job Posts)</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="provider-choice" class="hidden text-center">
+            <button class="back-btn mb-6 text-blue-600 font-semibold">&larr; Go Back</button>
+            <h2 class="text-2xl md:text-4xl font-bold text-gray-800 mb-8">आप कारीगर कैसे खोजना चाहते हैं?</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div id="btn-go-to-find" class="card bg-white p-8 rounded-2xl shadow-lg cursor-pointer flex flex-col items-center justify-center">
+                    <span class="text-6xl mb-4">🗺️</span>
+                    <h3 class="text-2xl font-bold text-gray-700">नक्शे पर खोजें</h3>
+                    <p class="text-lg text-gray-500">(Find Workers Near Me)</p>
+                </div>
+                <div id="btn-go-to-broadcast" class="card bg-white p-8 rounded-2xl shadow-lg cursor-pointer flex flex-col items-center justify-center">
+                     <span class="text-6xl mb-4">📣</span>
+                    <h3 class="text-2xl font-bold text-gray-700">जॉब पोस्ट करें</h3>
+                    <p class="text-lg text-gray-500">(Broadcast a Job)</p>
+                </div>
+            </div>
+        </div>
+
+
+        <div id="worker-registration" class="hidden">
+            <button class="back-btn mb-6 text-blue-600 font-semibold">&larr; Go Back</button>
+            <div class="bg-white p-8 rounded-2xl shadow-lg text-center">
+                <form id="worker-form" class="mt-6 space-y-8">
+                    <div>
+                        <h2 class="text-2xl font-bold mb-2">1. अपना काम चुनें (Select your skills)</h2>
+                        <div class="relative my-6">
+                            <input type="search" id="skill-search-input" placeholder="अपना काम खोजें या माइक से बोलें" class="w-full text-lg p-3 pl-4 pr-12 border-2 border-gray-300 rounded-lg">
+                            <button type="button" id="skill-search-mic" class="mic-btn absolute inset-y-0 right-0 flex items-center pr-4 text-gray-500 hover:text-blue-600">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" /></svg>
+                            </button>
+                        </div>
+                        <div id="skill-selection" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 my-6"></div>
+                    </div>
+
+                    <div>
+                        <h2 class="text-2xl font-bold">2. अपनी लोकेशन बताएं</h2>
+                        <p class="text-lg text-gray-600 mb-4">(Share your location)</p>
+                        <button type="button" id="get-location-btn" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-lg text-xl flex items-center justify-center space-x-2">
+                            <span>📍</span>
+                            <span>मेरी लोकेशन का पता लगाएं (Find My Location)</span>
+                        </button>
+                        <p id="location-status" class="mt-2 text-sm text-gray-500 h-5"></p>
+                    </div>
+
+                    <div>
+                        <h2 class="text-2xl font-bold mb-2">3. अपनी जानकारी दें (Enter your details)</h2>
+                        <div class="space-y-6 mt-6">
+                            <div class="flex items-center border-2 py-2 px-3 rounded-lg">
+                                <input id="worker-name" class="pl-2 outline-none border-none w-full text-lg" type="text" placeholder="पूरा नाम (Full Name)" required />
+                            </div>
+                            <div class="flex items-center border-2 py-2 px-3 rounded-lg">
+                                <input id="worker-phone" class="pl-2 outline-none border-none w-full text-lg" type="tel" placeholder="मोबाइल नंबर (Mobile Number)" required pattern="[0-9]{10}" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h2 class="text-2xl font-bold mb-4">4. काम का तरीका चुनें (Choose work type)</h2>
+                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
+                            <div><input type="radio" id="wage-daily" name="work-type" value="daily" required><label for="wage-daily" class="work-type-label block"><h4 class="font-bold text-lg text-gray-800">दिहाड़ी पर</h4><p class="text-sm text-gray-600">(रोज का पैसा)</p></label></div>
+                            <div><input type="radio" id="wage-contract" name="work-type" value="contract"><label for="wage-contract" class="work-type-label block"><h4 class="font-bold text-lg text-gray-800">ठेके पर</h4><p class="text-sm text-gray-600">(पूरे काम का पैसा)</p></label></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h2 class="text-2xl font-bold">5. आप एक दिन का कितना लेते हैं?</h2>
+                        <p class="text-lg text-gray-600 mb-4">(What is your per-day rate?)</p>
+                        <div class="bg-gray-100 p-4 rounded-lg flex items-center space-x-4">
+                            <span class="text-5xl">📅</span>
+                            <div class="flex-grow flex items-center border-2 border-gray-300 bg-white rounded-lg p-3">
+                                 <span class="text-2xl font-bold text-gray-600">₹</span>
+                                 <input id="worker-wage" class="pl-2 outline-none border-none w-full text-2xl font-bold text-gray-800" type="number" placeholder="800" required />
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg text-xl">जमा करें (Submit)</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="broadcast-view" class="hidden">
+            <button class="back-btn mb-6 text-blue-600 font-semibold">&larr; Go Back</button>
+            <div class="bg-white p-8 rounded-2xl shadow-lg">
+                <h2 class="text-center text-3xl font-bold text-gray-800 mb-8">नई जॉब पोस्ट करें</h2>
+                <form id="broadcast-form" class="space-y-6">
+                    <div>
+                        <label for="broadcast-skill" class="block text-lg font-semibold text-gray-700 mb-2">1. किस काम के लिए? (Which skill?)</label>
+                        <select id="broadcast-skill" class="w-full text-lg p-3 border-2 border-gray-300 rounded-lg" required></select>
+                    </div>
+                    
+                    <div>
+                        <label for="broadcast-count" class="block text-lg font-semibold text-gray-700 mb-2">2. कितने कारीगर? (How many workers?)</label>
+                        <input id="broadcast-count" class="w-full text-lg p-3 border-2 border-gray-300 rounded-lg" type="number" placeholder="जैसे: 5" required />
+                    </div>
+
+                    <div>
+                        <label for="broadcast-wage" class="block text-lg font-semibold text-gray-700 mb-2">3. हर कारीगर को कितनी दिहाड़ी देंगे? (Wage per worker?)</label>
+                         <div class="flex items-center border-2 border-gray-300 bg-white rounded-lg p-3">
+                            <span class="text-2xl font-bold text-gray-600">₹</span>
+                            <input id="broadcast-wage" class="pl-2 outline-none border-none w-full text-2xl font-bold text-gray-800" type="number" placeholder="जैसे: 800" required />
+                            <span class="text-lg text-gray-500 ml-2">/ प्रति दिन</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-lg font-semibold text-gray-700 mb-2">4. आपकी जानकारी (Your Details)</label>
+                        <div class="space-y-4">
+                            <input id="broadcast-name" class="w-full text-lg p-3 border-2 border-gray-300 rounded-lg" type="text" placeholder="आपका पूरा नाम (Your Full Name)" required />
+                            <input id="broadcast-phone" class="w-full text-lg p-3 border-2 border-gray-300 rounded-lg" type="tel" placeholder="आपका मोबाइल नंबर (Your Mobile Number)" required pattern="[0-9]{10}" />
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg text-xl">📣 जॉब पोस्ट करें (Post Job)</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="job-board-view" class="hidden">
+             <button class="back-btn mb-6 text-blue-600 font-semibold">&larr; Go Back</button>
+             <h2 class="text-3xl font-bold text-center text-gray-800 mb-8">उपलब्ध काम (Available Jobs)</h2>
+             <div id="job-board-list" class="space-y-4">
+                </div>
+             <p id="no-jobs-found" class="text-center text-gray-500 mt-8 hidden">अभी कोई जॉब पोस्ट नहीं है।</p>
+        </div>
+
+
+        <div id="provider-view" class="hidden">
+            <button class="back-btn mb-6 text-blue-600 font-semibold">&larr; Go Back</button>
+            <div class="bg-white p-8 rounded-2xl shadow-lg text-center">
+                <h2 class="text-2xl font-bold mb-4">आपको किस काम के लिए कारीगर चाहिए?</h2>
+                <div class="mb-8">
+                    <input type="search" id="job-search-input" placeholder=" कारीगर खोजें (e.g., Painter, पेंटर...)" class="w-full text-lg p-3 border-2 border-gray-300 rounded-lg">
+                </div>
+                <div id="job-selection" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 my-6"></div>
+            </div>
+            
+            <div id="map-container" class="mt-8 hidden">
+                <h2 class="text-2xl font-bold mb-4 text-center">Worker Locations Map 🛰️</h2>
+                <div id="map" class="h-96 w-full rounded-lg shadow-md z-0"></div>
+            </div>
+
+            <div id="worker-list-container" class="mt-8 hidden">
+                <h2 id="worker-list-heading" class="text-2xl font-bold mb-4 text-center">उपलब्ध कारीगर (Available Workers)</h2>
+                <div id="worker-list" class="space-y-4"></div>
+                <p id="no-workers-found" class="text-center text-gray-500 mt-8 hidden">इस काम के लिए कोई कारीगर नहीं मिला।</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="success-modal" class="modal">
+        <div class="modal-content">
+            <svg class="w-16 h-16 text-green-500 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <h2 id="success-modal-title" class="text-2xl font-bold text-gray-800">सफलतापूर्वक जमा किया गया!</h2>
+            <p id="success-modal-msg" class="text-lg text-gray-600 mb-6">(Submitted Successfully!)</p>
+            <button id="close-modal" class="bg-blue-500 text-white font-bold py-2 px-8 rounded-lg">ठीक है (OK)</button>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- ELEMENT SELECTION ---
+            const screens = { 
+                roleSelection: document.getElementById('role-selection'), 
+                workerChoice: document.getElementById('worker-choice'), // NEW
+                providerChoice: document.getElementById('provider-choice'), // NEW
+                workerRegistration: document.getElementById('worker-registration'), 
+                providerView: document.getElementById('provider-view'),
+                broadcastView: document.getElementById('broadcast-view'), // NEW
+                jobBoardView: document.getElementById('job-board-view') // NEW
+            };
+            const buttons = { 
+                iAmWorker: document.getElementById('iam-worker'), 
+                iAmProvider: document.getElementById('iam-provider'), 
+                backButtons: document.querySelectorAll('.back-btn'), 
+                getLocationBtn: document.getElementById('get-location-btn'),
+                goToRegister: document.getElementById('btn-go-to-register'), // NEW
+                goToJobBoard: document.getElementById('btn-go-to-job-board'), // NEW
+                goToFind: document.getElementById('btn-go-to-find'), // NEW
+                goToBroadcast: document.getElementById('btn-go-to-broadcast') // NEW
+            };
+            const workerForm = document.getElementById('worker-form');
+            const broadcastForm = document.getElementById('broadcast-form'); // NEW
+            const broadcastSkillSelect = document.getElementById('broadcast-skill'); // NEW
+            const jobBoardList = document.getElementById('job-board-list'); // NEW
+            const noJobsFoundMsg = document.getElementById('no-jobs-found'); // NEW
+            const skillSelectionContainer = document.getElementById('skill-selection');
+            const jobSelectionContainer = document.getElementById('job-selection');
+            const workerListContainer = document.getElementById('worker-list-container');
+            const workerList = document.getElementById('worker-list');
+            const workerListHeading = document.getElementById('worker-list-heading');
+            const noWorkersFoundMsg = document.getElementById('no-workers-found');
+            const jobSearchInput = document.getElementById('job-search-input');
+            const skillSearchInput = document.getElementById('skill-search-input');
+            const skillSearchMic = document.getElementById('skill-search-mic');
+            const locationStatus = document.getElementById('location-status');
+            const successModal = document.getElementById('success-modal');
+            const successModalTitle = document.getElementById('success-modal-title'); // NEW
+            const successModalMsg = document.getElementById('success-modal-msg'); // NEW
+            const closeModalBtn = document.getElementById('close-modal');
+            const mapContainer = document.getElementById('map-container');
+
+            // --- DATA & STATE ---
+            const skills = [ { name: 'Painter', name_hi: 'पेंटर', icon: '🎨' }, { name: 'Mason', name_hi: 'राजमिस्त्री', icon: '🧱' }, { name: 'Carpenter', name_hi: 'बढ़ई', icon: '🔨' }, { name: 'Plumber', name_hi: 'प्लम्बर', icon: '🔧' }, { name: 'Electrician', name_hi: 'इलेक्ट्रीशियन', icon: '💡' }, { name: 'Cleaner', name_hi: 'सफाई कर्मचारी', icon: '🧹' }, { name: 'Gardener', name_hi: 'माली', icon: '🌱' }, { name: 'Cook', name_hi: 'रसोइया', icon: '🍳' }, { name: 'Labourer', name_hi: 'मज़दूर', icon: '💪' }, { name: 'Welder', name_hi: 'वेल्डर', icon: '🔥' }, { name: 'Driver', name_hi: 'ड्राइवर', icon: '🚗' }, { name: 'Mechanic', name_hi: 'मैकेनिक', icon: '🛠️' }, { name: 'Security Guard', name_hi: 'सुरक्षा गार्ड', icon: '🛡️' }, { name: 'Tile Setter', name_hi: 'टाइल मिस्त्री', icon: '💠' }, { name: 'AC Technician', name_hi: 'एसी मैकेनिक', icon: '❄️' }, { name: 'House Help', name_hi: 'घरेलू सहायक', icon: '🏠' } ];
+            let selectedSkills = [];
+            let workerCoordinates = null;
+            let map = null;
+            let markersLayer = null;
+
+            // --- FUNCTIONS ---
+            function showScreen(screenName) {
+                Object.values(screens).forEach(screen => screen.classList.add('hidden'));
+                screens[screenName].classList.remove('hidden');
+                
+                if (screenName === 'providerView' && !map) { initMap(); }
+                if (screenName === 'broadcastView') { populateBroadcastSkills(); } // NEW
+                if (screenName === 'jobBoardView') { populateJobBoard(); } // NEW
+            }
+
+            // NEW: Populate the skill dropdown in the broadcast form
+            function populateBroadcastSkills() {
+                broadcastSkillSelect.innerHTML = '<option value="" disabled selected>-- काम चुनें --</option>';
+                skills.forEach(skill => {
+                    broadcastSkillSelect.innerHTML += `<option value="${skill.name}">${skill.name_hi} (${skill.name})</option>`;
+                });
+            }
+
+            // NEW: Populate the worker's job board
+            function populateJobBoard() {
+                const allJobs = JSON.parse(localStorage.getItem('jobBroadcasts') || '[]');
+                jobBoardList.innerHTML = '';
+
+                if (allJobs.length === 0) {
+                    noJobsFoundMsg.classList.remove('hidden');
+                } else {
+                    noJobsFoundMsg.classList.add('hidden');
+                    allJobs.reverse().forEach(job => { // Show newest jobs first
+                        const skillInfo = skills.find(s => s.name === job.skill) || { icon: '💼' };
+                        const card = document.createElement('div');
+                        card.className = 'bg-white p-4 rounded-lg shadow-md flex items-center justify-between';
+                        
+                        card.innerHTML = `
+                            <div class="flex-grow">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <span class="text-4xl">${skillInfo.icon}</span>
+                                    <div>
+                                        <h4 class="text-xl font-bold">${job.skill}</h4>
+                                        <p class="text-sm text-gray-600 font-semibold">${job.employerName} (${job.employerPhone})</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-4 mt-4">
+                                    <div class="text-center">
+                                        <div class="text-xs text-gray-500 uppercase font-bold">दिहाड़ी (Wage)</div>
+                                        <p class="text-xl font-bold text-green-600">₹${job.wage} <span class="text-sm font-normal text-gray-600">/ दिन</span></p>
+                                    </div>
+                                    <div class="text-center">
+                                        <div class="text-xs text-gray-500 uppercase font-bold">ज़रूरत (Need)</div>
+                                        <p class="text-2xl font-bold text-blue-600">${job.count}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <a href="tel:${job.employerPhone}" class="bg-green-500 text-white font-bold py-3 px-5 rounded-lg flex-shrink-0">Call Employer</a>
+                        `;
+                        jobBoardList.appendChild(card);
+                    });
+                }
+            }
+
+
+            function initMap() {
+                map = L.map('map').setView([28.6139, 77.2090], 11);
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                    attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
+                }).addTo(map);
+                markersLayer = L.layerGroup().addTo(map);
+            }
+
+            function updateMap(workers, employerCoords) {
+                markersLayer.clearLayers();
+                let bounds = [];
+
+                if (employerCoords) {
+                    const employerIcon = L.divIcon({
+                        html: 'YOU',
+                        className: 'bg-blue-600 text-white text-xs font-bold w-8 h-8 flex items-center justify-center rounded-full border-2 border-white shadow-lg',
+                        iconSize: [32, 32]
+                    });
+                    L.marker([employerCoords.lat, employerCoords.lon], {icon: employerIcon})
+                     .addTo(markersLayer)
+                     .bindPopup('<b>Your Location</b>');
+                    bounds.push([employerCoords.lat, employerCoords.lon]);
+                }
+
+                workers.forEach(worker => {
+                    if (worker.location) {
+                        const skillIcon = skills.find(s => s.name === worker.skills[0])?.icon || '👷';
+                        const workerIcon = L.divIcon({
+                            html: `<div class="text-2xl">${skillIcon}</div>`,
+                            className: 'bg-white w-10 h-10 flex items-center justify-center rounded-full shadow-lg',
+                            iconSize: [40, 40]
+                        });
+
+                        L.marker([worker.location.lat, worker.location.lon], { icon: workerIcon })
+                            .addTo(markersLayer)
+                            .bindPopup(`<b>${worker.name}</b><br>${worker.skills.join(', ')}<br><a href="tel:${worker.phone}">Call ${worker.phone}</a>`);
+                        bounds.push([worker.location.lat, worker.location.lon]);
+                    }
+                });
+                
+                if(bounds.length > 0) {
+                   map.fitBounds(bounds, { padding: [50, 50] });
+                }
+            }
+
+            function createSkillIcon(skill, isSelectable) {
+                const div = document.createElement('div');
+                div.className = 'skill-icon cursor-pointer flex flex-col items-center justify-center bg-gray-100 p-4 rounded-lg text-center';
+                div.dataset.skill = skill.name;
+                div.innerHTML = `<div class="text-5xl mb-2">${skill.icon}</div><p class="font-semibold text-sm">${skill.name_hi}</p><p class="text-xs text-gray-500">(${skill.name})</p>`;
+                if (isSelectable) {
+                    div.addEventListener('click', () => {
+                        div.classList.toggle('selected');
+                        if (div.classList.contains('selected')) { selectedSkills.push(skill.name); } 
+                        else { selectedSkills = selectedSkills.filter(s => s !== skill.name); }
+                    });
+                }
+                return div;
+            }
+
+            function populateSkills() {
+                skillSelectionContainer.innerHTML = ''; jobSelectionContainer.innerHTML = '';
+                skills.forEach(skill => {
+                    skillSelectionContainer.appendChild(createSkillIcon(skill, true));
+                    const jobIcon = createSkillIcon(skill, false);
+                    jobIcon.addEventListener('click', () => findWorkers(skill.name));
+                    jobSelectionContainer.appendChild(jobIcon);
+                });
+            }
+
+            function getDistance(lat1, lon1, lat2, lon2) {
+                if (!lat1 || !lon1 || !lat2 || !lon2) return null;
+                const R = 6371;
+                const dLat = (lat2 - lat1) * Math.PI / 180;
+                const dLon = (lon2 - lon1) * Math.PI / 180;
+                const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+                const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+                return R * c;
+            }
+
+            function findWorkers(skillName) {
+                document.querySelectorAll('#job-selection .skill-icon').forEach(icon => {
+                    icon.classList.remove('selected');
+                    if (icon.dataset.skill === skillName) { icon.classList.add('selected'); }
+                });
+
+                workerListHeading.textContent = "आपके पास के कारीगरों को खोजा जा रहा है... (Finding workers near you...)";
+                workerList.innerHTML = '';
+                workerListContainer.classList.remove('hidden');
+                noWorkersFoundMsg.classList.add('hidden');
+                mapContainer.classList.remove('hidden');
+
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const employerCoords = { lat: position.coords.latitude, lon: position.coords.longitude };
+                        processAndDisplayWorkers(skillName, employerCoords);
+                    },
+                    () => {
+                        alert("लोकेशन की अनुमति नहीं मिली। आपको दूरी के हिसाब से कारीगर नहीं दिखेंगे।\n(Location permission denied. Workers will not be sorted by distance.)");
+                        processAndDisplayWorkers(skillName, null);
+                    }
+                );
+            }
+
+            function processAndDisplayWorkers(skillName, employerCoords) {
+                const allWorkers = JSON.parse(localStorage.getItem('workers') || '[]');
+                let matchingWorkers = allWorkers.filter(worker => worker.skills.includes(skillName));
+                
+                updateMap(matchingWorkers, employerCoords);
+
+                if (employerCoords) {
+                    workerListHeading.textContent = "सबसे करीबी कारीगर (Nearest Workers First)";
+                    matchingWorkers.forEach(worker => {
+                        worker.distance = getDistance(employerCoords.lat, employerCoords.lon, worker.location?.lat, worker.location?.lon);
+                    });
+                    matchingWorkers.sort((a, b) => {
+                        if (a.distance === null) return 1; if (b.distance === null) return -1;
+                        return a.distance - b.distance;
+                    });
+                } else {
+                     workerListHeading.textContent = "उपलब्ध कारीगर (Available Workers)";
+                }
+
+                workerList.innerHTML = '';
+                if (matchingWorkers.length > 0) {
+                    noWorkersFoundMsg.classList.add('hidden');
+                    matchingWorkers.forEach(worker => {
+                        const card = document.createElement('div');
+                        card.className = 'bg-white p-4 rounded-lg shadow-md flex items-center justify-between';
+                        
+                        const distanceDisplay = worker.distance ? `<p class="text-sm font-bold text-blue-600">लगभग ${worker.distance.toFixed(1)} km दूर (Away)</p>` : '';
+                        const wageDisplay = worker.wage ? `<p class="text-xl font-bold text-green-600 mt-1">₹${worker.wage} <span class="text-sm font-normal text-gray-600">/ दिन</span></p>` : '';
+                        const workTypeDisplay = worker.workType === 'daily' ? `<span class="text-xs font-semibold bg-blue-100 text-blue-800 px-2 py-1 rounded-full">दिहाड़ी</span>` : `<span class="text-xs font-semibold bg-purple-100 text-purple-800 px-2 py-1 rounded-full">ठेका</span>`;
+                        const skillsHtml = worker.skills.map(s => skills.find(sk => sk.name === s)?.icon || '').join(' ');
+
+                        card.innerHTML = `
+                            <div class="flex-grow">
+                                <h4 class="text-xl font-bold">${worker.name}</h4>
+                                ${distanceDisplay}
+                                <p class="text-gray-600">${worker.phone}</p>
+                                ${wageDisplay}
+                                <div class="mt-2 flex items-center space-x-2">
+                                    ${workTypeDisplay}
+                                    <div class="text-xl">${skillsHtml}</div>
+                                </div>
+                            </div>
+                            <a href="tel:${worker.phone}" class="bg-green-500 text-white font-bold py-3 px-5 rounded-lg flex-shrink-0">Call</a>`;
+                        workerList.appendChild(card);
+                    });
+                } else {
+                    noWorkersFoundMsg.classList.remove('hidden');
+                }
+            }
+
+            function showSuccessModal(title, message) {
+                 successModalTitle.textContent = title;
+                 successModalMsg.textContent = message;
+                 successModal.style.display = 'flex';
+            }
+
+            // --- EVENT LISTENERS ---
+
+            // NEW: Updated Role Selection Listeners
+            buttons.iAmWorker.addEventListener('click', () => showScreen('workerChoice'));
+            buttons.iAmProvider.addEventListener('click', () => showScreen('providerChoice'));
+
+            // NEW: Listeners for New Choice Buttons
+            buttons.goToRegister.addEventListener('click', () => showScreen('workerRegistration'));
+            buttons.goToJobBoard.addEventListener('click', () => showScreen('jobBoardView'));
+            buttons.goToFind.addEventListener('click', () => showScreen('providerView'));
+            buttons.goToBroadcast.addEventListener('click', () => showScreen('broadcastView'));
+
+
+            buttons.backButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    // Reset all forms and state
+                    workerForm.reset(); 
+                    broadcastForm.reset();
+                    selectedSkills = []; 
+                    workerCoordinates = null;
+                    document.querySelectorAll('.skill-icon.selected').forEach(i => i.classList.remove('selected'));
+                    locationStatus.textContent = ''; 
+                    locationStatus.className = 'mt-2 text-sm text-gray-500 h-5';
+                    buttons.getLocationBtn.disabled = false;
+                    workerListContainer.classList.add('hidden');
+                    mapContainer.classList.add('hidden');
+                    // Always go back to the main role selection screen
+                    showScreen('roleSelection');
+                });
+            });
+
+            buttons.getLocationBtn.addEventListener('click', () => {
+                if (navigator.geolocation) {
+                    locationStatus.textContent = "पता लगाया जा रहा है... (Detecting...)";
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            workerCoordinates = {
+                                lat: position.coords.latitude,
+                                lon: position.coords.longitude
+                            };
+                            locationStatus.textContent = "लोकेशन मिल गई! (Location Found!)";
+                            locationStatus.className = 'mt-2 text-sm text-green-600 font-bold h-5';
+                            buttons.getLocationBtn.disabled = true;
+                        },
+                        () => {
+                            locationStatus.textContent = "लोकेशन की अनुमति दें। (Please allow location access.)";
+                            locationStatus.className = 'mt-2 text-sm text-red-600 font-bold h-5';
+                        }
+                    );
+                } else {
+                    locationStatus.textContent = "आपका ब्राउज़र लोकेशन सपोर्ट नहीं करता।";
+                }
+            });
+
+            workerForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (selectedSkills.length === 0) { alert('कृपया कम से कम एक काम चुनें।'); return; }
+                if (!workerCoordinates) { alert('कृपया अपनी लोकेशन बताएं।'); return; }
+                
+                const name = document.getElementById('worker-name').value;
+                const phone = document.getElementById('worker-phone').value;
+                const workType = document.querySelector('input[name="work-type"]:checked');
+                const wage = document.getElementById('worker-wage').value;
+
+                if(!name || !phone || !workType || !wage){
+                    alert('कृपया सभी जानकारी भरें।'); return;
+                }
+
+                const newWorker = {
+                    id: Date.now(),
+                    name: name,
+                    phone: phone,
+                    workType: workType.value,
+                    wage: wage,
+                    skills: selectedSkills,
+                    location: workerCoordinates
+                };
+
+                const workers = JSON.parse(localStorage.getItem('workers') || '[]');
+                workers.push(newWorker);
+                localStorage.setItem('workers', JSON.stringify(workers));
+                showSuccessModal('सफलतापूर्वक जमा किया गया!', '(Submitted Successfully!)');
+            });
+
+            // NEW: Broadcast Form Submit Listener
+            broadcastForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+
+                const newJob = {
+                    id: Date.now(),
+                    skill: document.getElementById('broadcast-skill').value,
+                    count: document.getElementById('broadcast-count').value,
+                    wage: document.getElementById('broadcast-wage').value,
+                    employerName: document.getElementById('broadcast-name').value,
+                    employerPhone: document.getElementById('broadcast-phone').value
+                };
+
+                const jobs = JSON.parse(localStorage.getItem('jobBroadcasts') || '[]');
+                jobs.push(newJob);
+                localStorage.setItem('jobBroadcasts', JSON.stringify(jobs));
+                
+                showSuccessModal('जॉब पोस्ट हो गयी!', 'सभी कारीगरों को यह जॉब दिखेगी।');
+            });
+
+
+            closeModalBtn.addEventListener('click', () => {
+                successModal.style.display = 'none';
+                buttons.backButtons[0].click(); // Simulate a back button click to reset everything
+            });
+
+            function filterIcons(query, container) {
+                const allIcons = container.querySelectorAll('.skill-icon');
+                allIcons.forEach(icon => {
+                    const skillNameEn = icon.dataset.skill.toLowerCase();
+                    const skillNameHi = icon.querySelector('.font-semibold').textContent.toLowerCase();
+                    icon.style.display = (skillNameEn.includes(query) || skillNameHi.includes(query)) ? 'flex' : 'none';
+                });
+            }
+            jobSearchInput.addEventListener('input', (e) => filterIcons(e.target.value.toLowerCase(), jobSelectionContainer));
+            skillSearchInput.addEventListener('input', (e) => filterIcons(e.target.value.toLowerCase(), skillSelectionContainer));
+            
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (SpeechRecognition) {
+                const recognition = new SpeechRecognition();
+                recognition.lang = 'hi-IN'; recognition.interimResults = false;
+                skillSearchMic.addEventListener('click', () => { recognition.start(); });
+                recognition.addEventListener('start', () => { skillSearchMic.classList.add('listening'); skillSearchInput.placeholder = "बोलें..."; });
+                recognition.addEventListener('end', () => { skillSearchMic.classList.remove('listening'); skillSearchInput.placeholder = "अपना काम खोजें या माइक से बोलें"; });
+                recognition.addEventListener('result', (e) => {
+                    skillSearchInput.value = e.results[0][0].transcript;
+                    skillSearchInput.dispatchEvent(new Event('input'));
+                });
+            } else {
+                skillSearchMic.style.display = 'none';
+            }
+
+            // --- INITIALIZATION ---
+            populateSkills();
+            showScreen('roleSelection');
+        });
+    </script>
+</body>
+
+</html>
